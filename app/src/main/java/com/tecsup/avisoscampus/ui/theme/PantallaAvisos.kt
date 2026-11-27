@@ -1,6 +1,8 @@
 package com.tecsup.avisoscampus.ui.theme
 
 import android.Manifest
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,10 +24,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,8 +40,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.tecsup.avisoscampus.model.PermisoUI
 import com.tecsup.avisoscampus.notification.Notificador
+import com.tecsup.avisoscampus.receiver.ModoAvionReceiver
 import com.tecsup.avisoscampus.viewmodel.AvisosViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +52,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
     val contexto = LocalContext.current
     val permisoState by vm.permiso.collectAsState()
     val faltan by vm.faltan.collectAsState()
+    val escuchandoAvion by vm.escuchandoAvion.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -59,6 +66,26 @@ fun PantallaAvisos(vm: AvisosViewModel) {
 
         vm.eventos.collect { aviso ->
             val mostrado = Notificador.mostrar(contexto, aviso)
+        }
+    }
+
+    DisposableEffect(escuchandoAvion) {
+        if (escuchandoAvion) {
+            val receiver = ModoAvionReceiver { activo ->
+                vm.alCambiarModoAvion(activo)
+            }
+            val filter = IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            ContextCompat.registerReceiver(
+                contexto,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            onDispose {
+                contexto.unregisterReceiver(receiver)
+            }
+        } else {
+            onDispose { }
         }
     }
 
@@ -101,6 +128,45 @@ fun PantallaAvisos(vm: AvisosViewModel) {
                 onRecordar = { vm.recordarEn(10) },
                 onCancelar = { vm.cancelarRecordatorio() }
             )
+
+            TarjetaReceptor(
+                escuchando = escuchandoAvion,
+                onCambiarEscucha = { vm.cambiarEscucha(it) }
+            )
+        }
+    }
+}
+
+@Composable
+fun TarjetaReceptor(
+    escuchando: Boolean,
+    onCambiarEscucha: (Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Receptor de anuncios",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Escuchar el modo avión")
+                Switch(
+                    checked = escuchando,
+                    onCheckedChange = onCambiarEscucha
+                )
+            }
         }
     }
 }
