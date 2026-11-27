@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.tecsup.avisoscampus.model.PermisoUI
 import com.tecsup.avisoscampus.notification.Notificador
+import com.tecsup.avisoscampus.receiver.CargadorReceiver
 import com.tecsup.avisoscampus.receiver.ModoAvionReceiver
 import com.tecsup.avisoscampus.ui.HistorialAvisos
 import com.tecsup.avisoscampus.viewmodel.AvisosViewModel
@@ -56,6 +57,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
     val permisoState by vm.permiso.collectAsState()
     val faltan by vm.faltan.collectAsState()
     val escuchandoAvion by vm.escuchandoAvion.collectAsState()
+    val escuchandoCargador by vm.escuchandoCargador.collectAsState()
     val avisos by vm.avisos.collectAsState()
     val mensaje by vm.mensaje.collectAsState()
 
@@ -83,6 +85,29 @@ fun PantallaAvisos(vm: AvisosViewModel) {
                 vm.alCambiarModoAvion(activo)
             }
             val filter = IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            ContextCompat.registerReceiver(
+                contexto,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            onDispose {
+                contexto.unregisterReceiver(receiver)
+            }
+        } else {
+            onDispose { }
+        }
+    }
+
+    DisposableEffect(escuchandoCargador) {
+        if (escuchandoCargador) {
+            val receiver = CargadorReceiver { conectado ->
+                vm.alCambiarEstadoCargador(conectado)
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+            }
             ContextCompat.registerReceiver(
                 contexto,
                 receiver,
@@ -150,8 +175,10 @@ fun PantallaAvisos(vm: AvisosViewModel) {
             )
 
             TarjetaReceptor(
-                escuchando = escuchandoAvion,
-                onCambiarEscucha = { vm.cambiarEscucha(it) }
+                escuchandoAvion = escuchandoAvion,
+                onCambiarEscuchaAvion = { vm.cambiarEscucha(it) },
+                escuchandoCargador = escuchandoCargador,
+                onCambiarEscuchaCargador = { vm.cambiarEscuchaCargador(it) }
             )
 
             HistorialAvisos(avisos = avisos)
@@ -198,8 +225,10 @@ fun TarjetaError(
 
 @Composable
 fun TarjetaReceptor(
-    escuchando: Boolean,
-    onCambiarEscucha: (Boolean) -> Unit
+    escuchandoAvion: Boolean,
+    onCambiarEscuchaAvion: (Boolean) -> Unit,
+    escuchandoCargador: Boolean,
+    onCambiarEscuchaCargador: (Boolean) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -222,8 +251,20 @@ fun TarjetaReceptor(
             ) {
                 Text(text = "Escuchar el modo avión")
                 Switch(
-                    checked = escuchando,
-                    onCheckedChange = onCambiarEscucha
+                    checked = escuchandoAvion,
+                    onCheckedChange = onCambiarEscuchaAvion
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "Escuchar cargador (Power)")
+                Switch(
+                    checked = escuchandoCargador,
+                    onCheckedChange = onCambiarEscuchaCargador
                 )
             }
         }

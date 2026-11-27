@@ -35,6 +35,9 @@ class AvisosViewModel(private val repo: AvisosRepository) : ViewModel() {
     private val _escuchandoAvion = MutableStateFlow(false)
     val escuchandoAvion: StateFlow<Boolean> = _escuchandoAvion.asStateFlow()
 
+    private val _escuchandoCargador = MutableStateFlow(false)
+    val escuchandoCargador: StateFlow<Boolean> = _escuchandoCargador.asStateFlow()
+
     private var trabajo: Job? = null
 
     fun permisoRespondido(concedido: Boolean) {
@@ -86,6 +89,18 @@ class AvisosViewModel(private val repo: AvisosRepository) : ViewModel() {
         val estado = if (activo) "Activado" else "Desactivado"
         viewModelScope.launch {
             val aviso = repo.registrar("Modo avión", estado, Origen.MODO_AVION)
+            _eventos.emit(aviso)
+        }
+    }
+
+    fun cambiarEscuchaCargador(valor: Boolean) {
+        _escuchandoCargador.value = valor
+    }
+
+    fun alCambiarEstadoCargador(conectado: Boolean) {
+        val estado = if (conectado) "Conectado" else "Desconectado"
+        viewModelScope.launch {
+            val aviso = repo.registrar("Cargador", estado, Origen.CARGADOR)
             _eventos.emit(aviso)
         }
     }
