@@ -44,6 +44,7 @@ import androidx.core.content.ContextCompat
 import com.tecsup.avisoscampus.model.PermisoUI
 import com.tecsup.avisoscampus.notification.Notificador
 import com.tecsup.avisoscampus.receiver.ModoAvionReceiver
+import com.tecsup.avisoscampus.ui.HistorialAvisos
 import com.tecsup.avisoscampus.viewmodel.AvisosViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +54,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
     val permisoState by vm.permiso.collectAsState()
     val faltan by vm.faltan.collectAsState()
     val escuchandoAvion by vm.escuchandoAvion.collectAsState()
+    val avisos by vm.avisos.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -133,6 +135,8 @@ fun PantallaAvisos(vm: AvisosViewModel) {
                 escuchando = escuchandoAvion,
                 onCambiarEscucha = { vm.cambiarEscucha(it) }
             )
+
+            HistorialAvisos(avisos = avisos)
         }
     }
 }
