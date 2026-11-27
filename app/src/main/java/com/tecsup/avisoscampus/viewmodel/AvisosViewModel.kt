@@ -23,4 +23,13 @@ class AvisosViewModel(private val repo: AvisosRepository) : ViewModel() {
 
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
+
+    fun permisoRespondido(concedido: Boolean) {
+        if (concedido) {
+            _permiso.value = PermisoUI.Concedido
+            _mensaje.value = null
+        } else {
+            _permiso.value = PermisoUI.Denegado
+        }
+    }
 }
