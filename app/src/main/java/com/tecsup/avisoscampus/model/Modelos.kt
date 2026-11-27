@@ -1,0 +1,21 @@
+package com.tecsup.avisoscampus.model
+
+enum class Origen(val texto: String) {
+    BOTON("Botón"),
+    RECORDATORIO("Recordatorio"),
+    MODO_AVION("Modo avión")
+}
+
+data class Aviso(
+    val id: Int,
+    val titulo: String,
+    val texto: String,
+    val origen: Origen,
+    val hora: String
+)
+
+sealed interface PermisoUI{
+    data object SinPedir: PermisoUI
+    data object Concedido: PermisoUI
+    data object Denegado: PermisoUI
+}
