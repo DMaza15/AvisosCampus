@@ -20,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,6 +45,7 @@ import com.tecsup.avisoscampus.viewmodel.AvisosViewModel
 fun PantallaAvisos(vm: AvisosViewModel) {
     val contexto = LocalContext.current
     val permisoState by vm.permiso.collectAsState()
+    val faltan by vm.faltan.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -93,6 +95,65 @@ fun PantallaAvisos(vm: AvisosViewModel) {
             TarjetaAvisos(
                 onMostrarAviso = { vm.avisarAhora() }
             )
+
+            TarjetaRecordatorio(
+                faltan = faltan,
+                onRecordar = { vm.recordarEn(10) },
+                onCancelar = { vm.cancelarRecordatorio() }
+            )
+        }
+    }
+}
+
+@Composable
+fun TarjetaRecordatorio(
+    faltan: Int?,
+    onRecordar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Recordatorio",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onRecordar,
+                    enabled = faltan == null,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Recordar en 10 s")
+                }
+
+                OutlinedButton(
+                    onClick = onCancelar,
+                    enabled = faltan != null,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Cancelar")
+                }
+            }
+
+            if (faltan != null) {
+                Text(
+                    text = "Faltan $faltan s",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
