@@ -89,6 +89,38 @@ fun PantallaAvisos(vm: AvisosViewModel) {
                     }
                 }
             )
+
+            TarjetaAvisos(
+                onMostrarAviso = { vm.avisarAhora() }
+            )
+        }
+    }
+}
+
+@Composable
+fun TarjetaAvisos(
+    onMostrarAviso: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Avisos",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Button(
+                onClick = onMostrarAviso,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Mostrar aviso")
+            }
         }
     }
 }
